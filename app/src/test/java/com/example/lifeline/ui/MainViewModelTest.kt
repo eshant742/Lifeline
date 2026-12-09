@@ -3,6 +3,7 @@ package com.example.lifeline.ui
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.example.lifeline.data.MessageEntity
+import com.example.lifeline.data.MessageRepository
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
@@ -251,5 +252,65 @@ class MainViewModelTest {
     fun `setBroadcasting_updates_state`() {
         viewModel.setBroadcasting(true)
         assertEquals(true, viewModel.isBroadcasting.value)
+    }
+
+    // ── Per-Person Signal Deduplication ────────────────────────────────
+
+    @Test
+    fun `summarizeSignalsByPerson_groups_multiple_sos_from_same_sender`() {
+        val olderCritical = MessageEntity(
+            id = "1", senderId = "phone-A", senderName = "Rahul", senderPhone = "+91-111",
+            status = "TRAPPED", content = "Bleeding leg", latitude = 28.61, longitude = 77.20,
+            timestamp = 1000L, priority = 5
+        )
+        val newerNoGps = MessageEntity(
+            id = "2", senderId = "phone-A", senderName = "Rahul", senderPhone = "+91-111",
+            status = "TRAPPED", content = "SOS - TRAPPED", latitude = 0.0, longitude = 0.0,
+            timestamp = 2000L, priority = 4
+        )
+        val heartbeat = MessageEntity(
+            id = "3", senderId = "phone-A", senderName = "Rahul", senderPhone = "+91-111",
+            status = "ALIVE", content = "heartbeat", latitude = 0.0, longitude = 0.0,
+            timestamp = 3000L, messageType = "HEARTBEAT", priority = 1
+        )
+        val secondPerson = MessageEntity(
+            id = "4", senderId = "phone-B", senderName = "Priya", senderPhone = "+91-222",
+            status = "SAFE", content = "Okay now", latitude = 28.62, longitude = 77.21,
+            timestamp = 2500L, priority = 1
+        )
+
+        val summarized = MessageRepository.summarizeSignalsByPerson(
+            listOf(olderCritical, newerNoGps, heartbeat, secondPerson)
+        )
+
+        assertEquals(2, summarized.size)
+        assertEquals("phone-A", summarized[0].message.senderId)
+        assertEquals(2, summarized[0].signalCount)
+        assertEquals("SOS - TRAPPED", summarized[0].message.content)
+        assertEquals(5, summarized[0].message.priority)
+        assertEquals(28.61, summarized[0].message.latitude, 0.0001)
+        assertEquals("phone-B", summarized[1].message.senderId)
+        assertEquals(1, summarized[1].signalCount)
+    }
+
+    @Test
+    fun `summarizeSignalsByPerson_updates_person_from_trapped_to_safe`() {
+        val trapped = MessageEntity(
+            id = "1", senderId = "phone-A", senderName = "Rahul", senderPhone = "+91-111",
+            status = "TRAPPED", content = "Fire!", latitude = 28.61, longitude = 77.20,
+            timestamp = 1000L, priority = 5
+        )
+        val safe = MessageEntity(
+            id = "2", senderId = "phone-A", senderName = "Rahul", senderPhone = "+91-111",
+            status = "SAFE", content = "Rescued and safe", latitude = 28.61, longitude = 77.20,
+            timestamp = 5000L, priority = 1
+        )
+
+        val summarized = MessageRepository.summarizeSignalsByPerson(listOf(trapped, safe))
+
+        assertEquals(1, summarized.size)
+        assertEquals(2, summarized[0].signalCount)
+        assertEquals("SAFE", summarized[0].message.status)
+        assertEquals(1, summarized[0].message.priority)
     }
 }

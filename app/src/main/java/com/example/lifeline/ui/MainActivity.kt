@@ -2,6 +2,8 @@ package com.example.lifeline.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -78,6 +80,7 @@ class MainActivity : AppCompatActivity() {
     private var allergies = ""
     private var medicalConditions = ""
     private var emergencyContact = ""
+    private var hasPromptedBluetooth = false
 
     // ── Service Connection ──────────────────────────────────────────────
 
@@ -117,7 +120,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                setOnAckReceived { originalMessageId, rescuerName ->
+                setOnAckReceived { _, rescuerName ->
                     runOnUiThread {
                         Toast.makeText(
                             this@MainActivity,
@@ -168,6 +171,21 @@ class MainActivity : AppCompatActivity() {
             return perms.toTypedArray()
         }
 
+    private val enableBluetoothLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            Toast.makeText(this, "Bluetooth enabled — starting peer discovery", Toast.LENGTH_SHORT).show()
+            meshEngine?.restart()
+        } else {
+            Toast.makeText(
+                this,
+                "Bluetooth is required for offline peer discovery",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -193,17 +211,8 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Load user identity
-        val prefs = getSharedPreferences(UserIdentityActivity.PREFS_NAME, MODE_PRIVATE)
-        userName = prefs.getString(UserIdentityActivity.KEY_USER_NAME, "Unknown") ?: "Unknown"
-        userPhone = prefs.getString(UserIdentityActivity.KEY_USER_PHONE, "") ?: ""
-        deviceId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
-
-        // Load medical profile
-        bloodType = prefs.getString(UserIdentityActivity.KEY_BLOOD_TYPE, "") ?: ""
-        allergies = prefs.getString(UserIdentityActivity.KEY_ALLERGIES, "") ?: ""
-        medicalConditions = prefs.getString(UserIdentityActivity.KEY_MEDICAL_CONDITIONS, "") ?: ""
-        emergencyContact = prefs.getString(UserIdentityActivity.KEY_EMERGENCY_CONTACT, "") ?: ""
+        // Load user identity and medical profile
+        loadProfileFromPrefs()
 
         setupUI()
         setupRecyclerView()
@@ -216,6 +225,27 @@ class MainActivity : AppCompatActivity() {
         } else {
             permissionLauncher.launch(requiredPermissions)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadProfileFromPrefs()
+        if (::binding.isInitialized) {
+            binding.tvUserName.text = "$userName ✎"
+        }
+        meshEngine?.setLocalUserName(userName)
+    }
+
+    private fun loadProfileFromPrefs() {
+        val prefs = getSharedPreferences(UserIdentityActivity.PREFS_NAME, MODE_PRIVATE)
+        userName = prefs.getString(UserIdentityActivity.KEY_USER_NAME, "Unknown") ?: "Unknown"
+        userPhone = prefs.getString(UserIdentityActivity.KEY_USER_PHONE, "") ?: ""
+        deviceId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
+
+        bloodType = prefs.getString(UserIdentityActivity.KEY_BLOOD_TYPE, "") ?: ""
+        allergies = prefs.getString(UserIdentityActivity.KEY_ALLERGIES, "") ?: ""
+        medicalConditions = prefs.getString(UserIdentityActivity.KEY_MEDICAL_CONDITIONS, "") ?: ""
+        emergencyContact = prefs.getString(UserIdentityActivity.KEY_EMERGENCY_CONTACT, "") ?: ""
     }
 
     override fun onDestroy() {
@@ -233,8 +263,14 @@ class MainActivity : AppCompatActivity() {
     // ── UI Setup ────────────────────────────────────────────────────────
 
     private fun setupUI() {
-        // User info display
-        binding.tvUserName.text = userName
+        // User info display (tap to view/edit identity & medical profile)
+        binding.tvUserName.text = "$userName ✎"
+        binding.tvUserName.setOnClickListener {
+            val intent = Intent(this, UserIdentityActivity::class.java).apply {
+                putExtra(UserIdentityActivity.EXTRA_EDIT_MODE, true)
+            }
+            startActivity(intent)
+        }
 
         // Status toggle
         binding.btnTrapped.setOnClickListener {
@@ -254,6 +290,7 @@ class MainActivity : AppCompatActivity() {
 
         // Refresh Peers Button
         binding.btnRefreshPeers.setOnClickListener {
+            if (!ensureBluetoothEnabled(forcePrompt = true)) return@setOnClickListener
             Toast.makeText(this, "Refreshing peer discovery...", Toast.LENGTH_SHORT).show()
             meshEngine?.restart()
         }
@@ -270,7 +307,12 @@ class MainActivity : AppCompatActivity() {
 
         // Map button
         binding.btnMap.setOnClickListener {
-            startActivity(Intent(this, OfflineMapActivity::class.java))
+            val intent = Intent(this, OfflineMapActivity::class.java)
+            viewModel.currentLocation.value?.let { (lat, lng) ->
+                intent.putExtra("latitude", lat)
+                intent.putExtra("longitude", lng)
+            }
+            startActivity(intent)
         }
 
         // Role toggle chip
@@ -312,11 +354,17 @@ class MainActivity : AppCompatActivity() {
     // ── Observe ViewModel ───────────────────────────────────────────────
 
     private fun observeViewModel() {
-        viewModel.allMessages.observe(this) { messages ->
-            messagesAdapter.submitList(messages)
-            binding.tvMessageCount.text = "${messages.size} signals received"
-            // Auto-scroll to top (newest messages first)
-            if (messages.isNotEmpty()) {
+        viewModel.groupedSignals.observe(this) { signals ->
+            messagesAdapter.submitList(signals)
+            val totalSignals = signals.sumOf { it.signalCount }
+            val peopleLabel = if (signals.size == 1) "person" else "people"
+            binding.tvMessageCount.text = if (signals.isEmpty()) {
+                "0 signals received"
+            } else {
+                "${signals.size} $peopleLabel ($totalSignals signals)"
+            }
+            // Auto-scroll to top (highest priority / newest first)
+            if (signals.isNotEmpty()) {
                 binding.rvMessages.scrollToPosition(0)
             }
         }
@@ -356,6 +404,10 @@ class MainActivity : AppCompatActivity() {
     // ── Services ────────────────────────────────────────────────────────
 
     private fun initializeServices() {
+        // Prompt user to enable Bluetooth/Location radios if disabled
+        ensureBluetoothEnabled(forcePrompt = false)
+        warnIfLocationServicesDisabled()
+
         // Start and bind to MeshForegroundService
         val serviceIntent = Intent(this, MeshForegroundService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -458,7 +510,8 @@ class MainActivity : AppCompatActivity() {
         if (audioHelper.isRecording) {
             // Stop recording and send
             val filePath = audioHelper.stopRecording()
-            binding.btnVoice.text = "🎤"
+            binding.btnVoice.setIconResource(android.R.drawable.ic_btn_speak_now)
+            binding.btnVoice.setStrokeColorResource(R.color.border_color)
             binding.tvRecordingStatus.visibility = View.GONE
 
             if (filePath != null) {
@@ -471,10 +524,15 @@ class MainActivity : AppCompatActivity() {
         } else {
             // Start recording
             val filename = "sos_${System.currentTimeMillis()}"
-            audioHelper.startRecording(filename)
-            binding.btnVoice.text = "⏹"
-            binding.tvRecordingStatus.visibility = View.VISIBLE
-            binding.tvRecordingStatus.text = "🔴 Recording..."
+            val startedPath = audioHelper.startRecording(filename)
+            if (startedPath != null) {
+                binding.btnVoice.setIconResource(android.R.drawable.ic_media_pause)
+                binding.btnVoice.setStrokeColorResource(R.color.emergency_red)
+                binding.tvRecordingStatus.visibility = View.VISIBLE
+                binding.tvRecordingStatus.text = "🔴 Recording..."
+            } else {
+                Toast.makeText(this, "Microphone permission or recorder unavailable", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -512,7 +570,51 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    // ── Permissions ─────────────────────────────────────────────────────
+    // ── Radio / Permissions Helpers ─────────────────────────────────────
+
+    private fun ensureBluetoothEnabled(forcePrompt: Boolean): Boolean {
+        val bluetoothManager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        val adapter = bluetoothManager?.adapter ?: return true
+        if (adapter.isEnabled) return true
+
+        val canConnect = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.BLUETOOTH_CONNECT
+            ) == PackageManager.PERMISSION_GRANTED
+
+        if (!canConnect) {
+            if (forcePrompt) {
+                Toast.makeText(this, "Grant Nearby/Bluetooth permissions first", Toast.LENGTH_SHORT).show()
+                permissionLauncher.launch(requiredPermissions)
+            }
+            return false
+        }
+
+        if (forcePrompt || !hasPromptedBluetooth) {
+            hasPromptedBluetooth = true
+            enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        }
+        return false
+    }
+
+    private fun warnIfLocationServicesDisabled() {
+        val sysLocManager = getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager ?: return
+        val enabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            sysLocManager.isLocationEnabled
+        } else {
+            @Suppress("DEPRECATION")
+            sysLocManager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ||
+                sysLocManager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
+        }
+        if (!enabled) {
+            Toast.makeText(
+                this,
+                "Turn on Location (GPS) for Nearby mesh & coordinates",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     private fun hasAllPermissions(): Boolean {
         return requiredPermissions.all {

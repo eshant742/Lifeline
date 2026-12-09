@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.*
 import com.example.lifeline.data.MessageEntity
 import com.example.lifeline.data.MessageRepository
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -17,6 +18,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = MessageRepository(application)
 
     val allMessages: LiveData<List<MessageEntity>> = repository.allMessages.asLiveData()
+
+    val groupedSignals: LiveData<List<MessageRepository.PersonSignal>> =
+        repository.allMessages
+            .map { MessageRepository.summarizeSignalsByPerson(it) }
+            .asLiveData()
 
     private val _connectionCount = MutableLiveData(0)
     val connectionCount: LiveData<Int> = _connectionCount

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Lifeline" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.Lifeline" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/emergency_red</item>
         <item name="colorPrimaryDark">@color/emergency_red_dark</item>
         <item name="colorAccent">@color/emergency_red</item>

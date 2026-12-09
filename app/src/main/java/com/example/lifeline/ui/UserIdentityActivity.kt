@@ -22,6 +22,7 @@ class UserIdentityActivity : AppCompatActivity() {
 
     companion object {
         const val PREFS_NAME = "lifeline_prefs"
+        const val EXTRA_EDIT_MODE = "edit_mode"
         // Identity keys
         const val KEY_USER_NAME = "user_name"
         const val KEY_USER_PHONE = "user_phone"
@@ -34,6 +35,7 @@ class UserIdentityActivity : AppCompatActivity() {
     }
 
     private lateinit var binding: ActivityUserIdentityBinding
+    private var isEditMode = false
 
     // Blood type options
     private val bloodTypes = arrayOf(
@@ -43,9 +45,11 @@ class UserIdentityActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Skip if identity already set
+        isEditMode = intent.getBooleanExtra(EXTRA_EDIT_MODE, false)
+
+        // Skip if identity already set (unless opened for editing)
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_IDENTITY_SET, false)) {
+        if (!isEditMode && prefs.getBoolean(KEY_IDENTITY_SET, false)) {
             navigateToMain()
             return
         }
@@ -55,9 +59,24 @@ class UserIdentityActivity : AppCompatActivity() {
 
         setupBloodTypeDropdown()
 
+        if (isEditMode) {
+            prefillExistingProfile(prefs)
+            binding.btnSave.text = "Save Profile"
+        }
+
         binding.btnSave.setOnClickListener {
             saveIdentity()
         }
+    }
+
+    private fun prefillExistingProfile(prefs: android.content.SharedPreferences) {
+        binding.etName.setText(prefs.getString(KEY_USER_NAME, ""))
+        binding.etPhone.setText(prefs.getString(KEY_USER_PHONE, ""))
+        val savedBlood = prefs.getString(KEY_BLOOD_TYPE, "") ?: ""
+        binding.spinnerBloodType.setText(if (savedBlood.isEmpty()) bloodTypes[0] else savedBlood, false)
+        binding.etAllergies.setText(prefs.getString(KEY_ALLERGIES, ""))
+        binding.etMedicalConditions.setText(prefs.getString(KEY_MEDICAL_CONDITIONS, ""))
+        binding.etEmergencyContact.setText(prefs.getString(KEY_EMERGENCY_CONTACT, ""))
     }
 
     private fun setupBloodTypeDropdown() {
@@ -108,7 +127,11 @@ class UserIdentityActivity : AppCompatActivity() {
             if (bloodType.isNotEmpty()) append(" 🩸$bloodType")
         }
         Toast.makeText(this, medicalInfo, Toast.LENGTH_SHORT).show()
-        navigateToMain()
+        if (isEditMode) {
+            finish()
+        } else {
+            navigateToMain()
+        }
     }
 
     private fun navigateToMain() {

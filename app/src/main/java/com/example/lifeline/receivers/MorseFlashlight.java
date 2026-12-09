@@ -1,4 +1,4 @@
-﻿package com.example.lifeline.receivers;
+package com.example.lifeline.receivers;
 
 import android.content.Context;
 import android.hardware.camera2.CameraAccessException;

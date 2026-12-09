@@ -67,7 +67,7 @@
         <!-- Name Input -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilName"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:hint="Full Name"
@@ -79,9 +79,12 @@
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusBottomEnd="12dp"
-            app:boxStrokeColor="@color/border_color"
-            app:hintTextColor="@color/text_secondary"
-            app:boxBackgroundColor="@color/dark_surface">
+            app:boxStrokeColor="@color/input_box_stroke"
+            app:boxStrokeWidth="1.5dp"
+            app:boxStrokeWidthFocused="2dp"
+            android:textColorHint="@color/text_secondary"
+            app:hintTextColor="@color/text_primary"
+            app:boxBackgroundColor="@color/dark_surface_variant">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etName"
@@ -95,7 +98,7 @@
         <!-- Phone Input -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilPhone"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:hint="Phone Number"
@@ -107,9 +110,12 @@
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusBottomEnd="12dp"
-            app:boxStrokeColor="@color/border_color"
-            app:hintTextColor="@color/text_secondary"
-            app:boxBackgroundColor="@color/dark_surface">
+            app:boxStrokeColor="@color/input_box_stroke"
+            app:boxStrokeWidth="1.5dp"
+            app:boxStrokeWidthFocused="2dp"
+            android:textColorHint="@color/text_secondary"
+            app:hintTextColor="@color/text_primary"
+            app:boxBackgroundColor="@color/dark_surface_variant">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPhone"
@@ -150,7 +156,7 @@
         <!-- Blood Type Spinner -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilBloodType"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:hint="🩸 Blood Type"
@@ -162,9 +168,12 @@
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusBottomEnd="12dp"
-            app:boxStrokeColor="@color/border_color"
-            app:hintTextColor="@color/text_secondary"
-            app:boxBackgroundColor="@color/dark_surface">
+            app:boxStrokeColor="@color/input_box_stroke"
+            app:boxStrokeWidth="1.5dp"
+            app:boxStrokeWidthFocused="2dp"
+            android:textColorHint="@color/text_secondary"
+            app:hintTextColor="@color/text_primary"
+            app:boxBackgroundColor="@color/dark_surface_variant">
 
             <AutoCompleteTextView
                 android:id="@+id/spinnerBloodType"
@@ -178,7 +187,7 @@
         <!-- Allergies -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilAllergies"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:hint="⚠️ Allergies (e.g., Penicillin, Peanuts)"
@@ -190,9 +199,12 @@
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusBottomEnd="12dp"
-            app:boxStrokeColor="@color/border_color"
-            app:hintTextColor="@color/text_secondary"
-            app:boxBackgroundColor="@color/dark_surface">
+            app:boxStrokeColor="@color/input_box_stroke"
+            app:boxStrokeWidth="1.5dp"
+            app:boxStrokeWidthFocused="2dp"
+            android:textColorHint="@color/text_secondary"
+            app:hintTextColor="@color/text_primary"
+            app:boxBackgroundColor="@color/dark_surface_variant">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAllergies"
@@ -206,7 +218,7 @@
         <!-- Medical Conditions -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilMedicalConditions"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:hint="🏥 Medical Conditions (e.g., Diabetes, Asthma)"
@@ -218,9 +230,12 @@
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusBottomEnd="12dp"
-            app:boxStrokeColor="@color/border_color"
-            app:hintTextColor="@color/text_secondary"
-            app:boxBackgroundColor="@color/dark_surface">
+            app:boxStrokeColor="@color/input_box_stroke"
+            app:boxStrokeWidth="1.5dp"
+            app:boxStrokeWidthFocused="2dp"
+            android:textColorHint="@color/text_secondary"
+            app:hintTextColor="@color/text_primary"
+            app:boxBackgroundColor="@color/dark_surface_variant">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etMedicalConditions"
@@ -234,7 +249,7 @@
         <!-- Emergency Contact -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilEmergencyContact"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:hint="📞 Emergency Contact (e.g., Mom: +91-9876543210)"
@@ -246,9 +261,12 @@
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusBottomEnd="12dp"
-            app:boxStrokeColor="@color/border_color"
-            app:hintTextColor="@color/text_secondary"
-            app:boxBackgroundColor="@color/dark_surface">
+            app:boxStrokeColor="@color/input_box_stroke"
+            app:boxStrokeWidth="1.5dp"
+            app:boxStrokeWidthFocused="2dp"
+            android:textColorHint="@color/text_secondary"
+            app:hintTextColor="@color/text_primary"
+            app:boxBackgroundColor="@color/dark_surface_variant">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEmergencyContact"

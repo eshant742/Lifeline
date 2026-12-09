@@ -1,4 +1,4 @@
-﻿package com.example.lifeline.core;
+package com.example.lifeline.core;
 
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;

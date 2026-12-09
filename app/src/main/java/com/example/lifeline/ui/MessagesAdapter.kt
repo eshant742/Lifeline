@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.lifeline.R
 import com.example.lifeline.data.MessageEntity
+import com.example.lifeline.data.MessageRepository
 import com.example.lifeline.databinding.ItemMessageBinding
 import java.text.SimpleDateFormat
 import java.util.*
@@ -26,18 +27,24 @@ import java.util.*
  */
 class MessagesAdapter(
     private val onItemClick: ((MessageEntity) -> Unit)? = null
-) : ListAdapter<MessageEntity, MessagesAdapter.MessageViewHolder>(MessageDiffCallback()) {
+) : ListAdapter<MessageRepository.PersonSignal, MessagesAdapter.MessageViewHolder>(PersonSignalDiffCallback()) {
 
     inner class MessageViewHolder(
         private val binding: ItemMessageBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(message: MessageEntity) {
+        fun bind(signal: MessageRepository.PersonSignal) {
+            val message = signal.message
             binding.apply {
                 tvSenderName.text = message.senderName
                 tvSenderPhone.text = message.senderPhone
                 tvContent.text = message.content
-                tvTimestamp.text = formatTimestamp(message.timestamp)
+                val formattedTime = formatTimestamp(message.timestamp)
+                tvTimestamp.text = if (signal.signalCount > 1) {
+                    "$formattedTime  •  ${signal.signalCount} signals"
+                } else {
+                    formattedTime
+                }
                 tvLocation.text = String.format(
                     Locale.US, "📍 %.4f, %.4f",
                     message.latitude, message.longitude
@@ -73,7 +80,8 @@ class MessagesAdapter(
                 // ── Medical Info ──
                 val hasMedicalInfo = message.bloodType.isNotEmpty() ||
                         message.allergies.isNotEmpty() ||
-                        message.medicalConditions.isNotEmpty()
+                        message.medicalConditions.isNotEmpty() ||
+                        message.emergencyContact.isNotEmpty()
 
                 if (hasMedicalInfo && (message.messageType == "SOS" || message.messageType == "STATUS_UPDATE")) {
                     layoutMedicalInfo.visibility = View.VISIBLE
@@ -81,6 +89,7 @@ class MessagesAdapter(
                     if (message.bloodType.isNotEmpty()) medParts.add("🩸 ${message.bloodType}")
                     if (message.allergies.isNotEmpty()) medParts.add("⚠️ ${message.allergies}")
                     if (message.medicalConditions.isNotEmpty()) medParts.add("🏥 ${message.medicalConditions}")
+                    if (message.emergencyContact.isNotEmpty()) medParts.add("🆘 ICE: ${message.emergencyContact}")
                     tvMedicalInfo.text = medParts.joinToString(" | ")
                 } else {
                     layoutMedicalInfo.visibility = View.GONE
@@ -149,12 +158,19 @@ class MessagesAdapter(
         holder.bind(getItem(position))
     }
 
-    class MessageDiffCallback : DiffUtil.ItemCallback<MessageEntity>() {
-        override fun areItemsTheSame(oldItem: MessageEntity, newItem: MessageEntity): Boolean {
-            return oldItem.id == newItem.id
+    class PersonSignalDiffCallback : DiffUtil.ItemCallback<MessageRepository.PersonSignal>() {
+        override fun areItemsTheSame(
+            oldItem: MessageRepository.PersonSignal,
+            newItem: MessageRepository.PersonSignal
+        ): Boolean {
+            return MessageRepository.senderKey(oldItem.message) ==
+                MessageRepository.senderKey(newItem.message)
         }
 
-        override fun areContentsTheSame(oldItem: MessageEntity, newItem: MessageEntity): Boolean {
+        override fun areContentsTheSame(
+            oldItem: MessageRepository.PersonSignal,
+            newItem: MessageRepository.PersonSignal
+        ): Boolean {
             return oldItem == newItem
         }
     }
