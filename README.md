@@ -58,7 +58,7 @@ ___
 ## 👨‍💻 Team
 
 Developed by a 5-member team:
-* **Eshant Guta** – Backend & Mesh Networking Specialist (Core Engine, Google Nearby Connections API)
+* **Eshant Gupta** – Backend & Mesh Networking Specialist (Core Engine, Google Nearby Connections API)
 * **Prashik Humane** – UI/UX & Mapping Engineer (Frontend, Material Design 3, osmdroid)
 * **Mayank** – Local Architecture Lead (State & Storage, MVVM, Room Database)
 * **Prateek Mishra** – Cloud & Background Services Engineer (Backend Sync, Firebase Firestore, WorkManager)
